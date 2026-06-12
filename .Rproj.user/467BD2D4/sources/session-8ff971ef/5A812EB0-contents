@@ -1,0 +1,53 @@
+#read FASTA
+library(Biostrings)
+seqs <- readDNAStringSet("plant_toolkit_sequences.fasta")
+seqs
+#basic summary
+names(seqs)
+width(seqs)
+#summary table
+summary_table <- data.frame(Gene = names(seqs), Length = width(seqs))
+summary_table
+#motif search
+vcountPattern("ATG", seqs)
+#Find exact motif position
+matchPattern("ATG", seqs[[1]])
+#GC content of all sequences
+gc_percent <- sapply(seqs, function(x){
+  
+  gc <- sum(letterFrequency(x, c("G", "C")))
+  
+  round((gc/length(x))*100, 2)
+  
+})
+gc_
+#add GC content percent to summary table
+summary_table$GC_Content <- gc_percent
+summary_table
+#highest GC content
+summary_table[which.max(summary_table$GC_Content),]
+#translate all sequences
+proteins <- translate(seqs)
+proteins
+#save protein FASTAdata:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAASCAYAAABit09LAAAAI0lEQVR4XmNgGAWjAB0ICAj8JwYTpZgok1EUwQBRimAAlyIA2/cjg5a5o9gAAAAASUVORK5CYII=
+writeXStringSet(proteins, "proteins.fasta")
+#final report
+write.csv(summary_table, "sequence_report.csv", row.names = FALSE)
+#check for start codon 
+starts_with_ATG <- startsWith(as.character(seqs), "ATG")
+starts_with_ATG
+ends_with_stop <- endsWith(as.character(seqs), c("TAA","TAG","TGA"))
+ends_with_stop
+#last 3 bases of each sequence
+sapply(as.character(seqs), function(x){
+  
+  substr(x,
+         nchar(x)-2,
+         nchar(x))
+  
+})
+#create ORF summary
+orf_summary <- data.frame(Gene = names(seqs), Length = width(seqs), GC_Content = gc_percent, Starts_ATG = starts_with_ATG)
+orf_summary
+#save ORF report
+write.csv(orf_summary, "orf_summary.csv", row.names = FALSE)
